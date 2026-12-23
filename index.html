@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10151f">
+  <title>Math Lab — Open Problem Studio</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand"><span class="brand-mark">∑</span><div><strong>Math Lab</strong><small>Open problem studio</small></div></div>
+      <div class="nav-label">EXPLORERS</div>
+      <nav id="navigation" aria-label="Math explorers"></nav>
+      <div class="sidebar-foot"><span class="dot"></span> Local workspace<br><small>All calculations run in your browser.</small></div>
+    </aside>
+    <main>
+      <header class="topbar"><span>Research workspace <b>/</b> <span id="crumb">Collatz</span></span><span class="pill"><span class="dot"></span> Local mode</span></header>
+      <section class="intro"><div class="eyebrow" id="category"></div><h1 id="title"></h1><p id="description"></p></section>
+      <section id="metrics" class="metrics" aria-label="Experiment statistics"></section>
+      <section class="panel">
+        <div class="panel-head"><div><div class="eyebrow">EXPERIMENT</div><h2 id="panel-title">Explorer</h2></div><button id="export" class="secondary">↓ Export JSON</button></div>
+        <div id="controls" class="controls"></div>
+        <div id="visual" class="visual"></div>
+        <div id="status" role="status" class="status"></div>
+      </section>
+      <section class="note"><strong>Research note</strong><p id="note"></p></section>
+    </main>
+  </div>
+  <script src="math.js"></script><script src="app.js"></script>
+</body>
+</html>

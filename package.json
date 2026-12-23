@@ -1,0 +1,7 @@
+{
+  "name": "math-lab-open-problem-studio",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Local interactive explorers for five open mathematics problems",
+  "scripts": { "test": "node test.js", "build": "node build.js" }
+}

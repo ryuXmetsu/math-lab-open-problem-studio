@@ -1,0 +1,25 @@
+'use strict';
+const assert = require('node:assert/strict');
+const M = require('./math.js');
+assert.deepEqual(M.collatz(6).values, ['6','3','10','5','16','8','4','2','1']);
+assert.equal(M.collatz(27).steps, 111);
+assert.equal(M.collatz(27).peak, '9232');
+assert.equal(M.collatz(27, 2).reachedOne, false);
+assert.throws(() => M.collatz(0));
+const sieve = M.primeSieve(100);
+assert.equal(sieve[1], 0);
+assert.equal(sieve[97], 1);
+assert.deepEqual(M.goldbach(10, sieve), [[3,7],[5,5]]);
+assert.throws(() => M.goldbach(9, sieve));
+assert.equal(M.square(169), true);
+assert.equal(M.square(170), false);
+const chunks = [...M.cuboidSearch(250)];
+assert.ok(chunks.some(c => c.faceMatches > 0)); // Euler brick 44, 117, 240
+assert.equal(chunks.flatMap(c => c.matches).length, 0);
+const points = [[0,0],[3,4],[0,5]];
+assert.equal(M.geometry(points).unitEdges.length, 2);
+assert.equal(M.geometry(points).distinct, 2);
+const optimized = M.optimize(points, 'unit', 500, 42);
+assert.deepEqual(optimized, M.optimize(points, 'unit', 500, 42));
+assert.ok(M.geometry(optimized).unitEdges.length >= M.geometry(points).unitEdges.length);
+console.log('All Math Lab tests passed.');
