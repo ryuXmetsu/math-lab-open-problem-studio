@@ -10,10 +10,10 @@ Open `index.html` in a modern browser. Alternatively, serve this directory with 
 
 ## Explorers
 
-- **Collatz Lab** uses arbitrary-precision integers and plots a trajectory on a logarithmic scale. Each run stops at 1 or after 10,000 steps.
+- **Collatz Lab** includes play, pause, step, reset, speed and timeline controls. It uses arbitrary-precision integers and plots a trajectory on a logarithmic scale. Each run stops at 1 or after 10,000 steps.
 - **Perfect Cuboid Finder** checks distinct positive edges up to a chosen bound of 500. It filters by the first face diagonal before checking the others and the space diagonal. Face matches include Euler bricks without an integer space diagonal.
-- **Goldbach Explorer** uses a prime sieve to enumerate unordered prime pairs for an even integer up to 1,000,000.
-- **Twin Prime Explorer** enumerates prime pairs two apart up to 1,000,000.
+- **Goldbach Explorer** includes animated pair playback. It uses a prime sieve to enumerate unordered prime pairs for an even integer up to 1,000,000.
+- **Twin Prime Explorer** includes animated pair playback and enumerates prime pairs two apart up to 1,000,000.
 - **Odd Perfect Number Search** compares odd integers with their proper divisor sums up to 1,000,000.
 - **Erdős–Straus Explorer** finds a unit fraction decomposition for 4/n with 2 ≤ n ≤ 5000.
 - **Unit Distance Lab** lets you edit points on a grid and maximize pairs at distance one.

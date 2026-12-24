@@ -27,21 +27,111 @@
     c.redraw=render; render(); return c;
   }
   function logValue(s) { const t=String(s); return t.length-1+Math.log10(Number(t.slice(0,15))/10**(Math.min(15,t.length)-1)); }
-  function plot(values) {
-    canvas((ctx,w,h) => {
-      const left=52,right=w-18,top=20,bottom=h-35, ys=values.map(logValue), max=Math.max(1,...ys);
+  let stopPlayback = () => {};
+  function plot(values, progress) {
+    const ys=values.map(logValue), max=Math.max(1,...ys);
+    return canvas((ctx,w,h) => {
+      const left=52,right=w-18,top=20,bottom=h-35;
       ctx.font='11px system-ui'; ctx.fillStyle='#9daec2'; ctx.strokeStyle='#293748';
       for(let i=0;i<=4;i++){ const y=bottom-(bottom-top)*i/4; ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(right,y);ctx.stroke();ctx.fillText(`10^${(max*i/4).toFixed(1)}`,3,y+4); }
       ctx.strokeStyle='#73dfc4';ctx.lineWidth=2;ctx.beginPath();
-      ys.forEach((v,i)=>{const x=left+(right-left)*i/Math.max(1,ys.length-1),y=bottom-(bottom-top)*v/max; if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);});ctx.stroke();
+      const end=progress ? progress() : ys.length-1;
+      for(let i=0;i<=end;i++){
+        const x=left+(right-left)*i/Math.max(1,ys.length-1),y=bottom-(bottom-top)*ys[i]/max;
+        if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+      }
+      ctx.stroke();
+      const x=left+(right-left)*end/Math.max(1,ys.length-1),y=bottom-(bottom-top)*ys[end]/max;
+      ctx.fillStyle='#73dfc4';ctx.beginPath();ctx.arc(x,y,4,0,2*Math.PI);ctx.fill();
       ctx.fillStyle='#9daec2';ctx.fillText('Step 0',left,h-10);ctx.fillText(`Step ${values.length-1}`,Math.max(left,right-65),h-10);
     });
   }
+  function listPlayback() {
+    stopPlayback();document.querySelector('.playback')?.remove();
+    const rows=Array.from($('visual').querySelectorAll('.result-row'));
+    if(!rows.length)return;
+    const controls=document.createElement('div');controls.className='playback';
+    controls.innerHTML='<div class="playback-buttons"><button id="play" class="primary" type="button">Play</button>'+
+      '<button id="forward" class="secondary" type="button">Next pair</button>'+
+      '<button id="rewind" class="secondary" type="button">Reset</button>'+
+      '<label>Speed <select id="speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></label></div>'+
+      '<label class="timeline">Pairs shown <input id="position" type="range" min="0" max="'+rows.length+'" value="'+rows.length+'"></label>'+
+      '<div id="current-value" class="current-value"></div>';
+    $('visual').after(controls);
+    let position=rows.length,playing=false,frame=0,last=0,carry=0;
+    const sync=()=>{
+      rows.forEach((row,i)=>{row.hidden=i>=position;});
+      $('position').value=String(position);$('current-value').textContent=position+' of '+rows.length+' pairs shown';
+      $('play').textContent=playing?'Pause':'Play';$('forward').disabled=position===rows.length;
+    };
+    const pause=()=>{playing=false;cancelAnimationFrame(frame);last=0;carry=0;};
+    stopPlayback=()=>{pause();stopPlayback=()=>{};};
+    const move=n=>{pause();position=Math.max(0,Math.min(rows.length,n));sync();};
+    const tick=now=>{
+      if(!playing)return;
+      if(!last)last=now;
+      carry+=(now-last)*8*Number($('speed').value)/1000;last=now;
+      const advance=Math.floor(carry);
+      if(advance>0){carry-=advance;position=Math.min(rows.length,position+advance);if(position===rows.length)pause();sync();}
+      if(playing)frame=requestAnimationFrame(tick);
+    };
+    $('play').addEventListener('click',()=>{
+      if(playing){pause();sync();return;}
+      if(position===rows.length)position=0;
+      playing=true;sync();frame=requestAnimationFrame(tick);
+    });
+    $('forward').addEventListener('click',()=>move(position+1));
+    $('rewind').addEventListener('click',()=>move(0));
+    $('position').addEventListener('input',()=>move(Number($('position').value)));
+    sync();
+  }
   function runCollatz() {
     const s=$('start').value.trim(); if(!/^\d{1,100}$/.test(s)||BigInt(s)<1n) throw Error('Enter a positive integer of up to 100 digits.');
-    const r=M.collatz(s); result={experiment:page,start:s,stepLimit:10000,...r};
-    metrics([['Steps',r.steps],['Peak value',r.peak],['Reached 1',r.reachedOne?'Yes':'Step limit']]); plot(r.values);
-    status('Trajectory shown on a logarithmic vertical scale.');
+    const r=M.collatz(s); stopPlayback(); document.querySelector('.playback')?.remove(); result={experiment:page,start:s,stepLimit:10000,...r};
+    metrics([['Steps',r.steps],['Peak value',r.peak],['Reached 1',r.reachedOne?'Yes':'Step limit']]);
+    let position=r.steps, playing=false, frame=0, last=0, carry=0;
+    const chart=plot(r.values,()=>position);
+    const controls=document.createElement('div');
+    controls.className='playback';
+    controls.innerHTML='<div class="playback-buttons"><button id="play" class="primary" type="button">Play</button>'+
+      '<button id="back" class="secondary" type="button" aria-label="Previous step">← Step</button>'+
+      '<button id="forward" class="secondary" type="button" aria-label="Next step">Step →</button>'+
+      '<button id="rewind" class="secondary" type="button">Reset</button>'+
+      '<label>Speed <select id="speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></label></div>'+
+      '<label class="timeline">Sequence position <input id="position" type="range" min="0" max="'+r.steps+'" value="'+position+'"></label>'+
+      '<div id="current-value" class="current-value"></div>';
+    $('visual').after(controls);
+    const sync=()=>{
+      $('position').value=String(position);
+      $('current-value').textContent='Step '+position+' of '+r.steps+' · Value '+r.values[position];
+      $('play').textContent=playing?'Pause':'Play';
+      $('back').disabled=position===0;
+      $('forward').disabled=position===r.steps;
+      $('play').disabled=r.steps===0;
+      chart.redraw();
+    };
+    const pause=()=>{playing=false;cancelAnimationFrame(frame);last=0;carry=0;};
+    stopPlayback=()=>{pause();stopPlayback=()=>{};};
+    const tick=now=>{
+      if(!playing)return;
+      if(!last)last=now;
+      carry+=(now-last)*12*Number($('speed').value)/1000;last=now;
+      const advance=Math.floor(carry);
+      if(advance>0){carry-=advance;position=Math.min(r.steps,position+advance);if(position===r.steps)pause();sync();}
+      if(playing)frame=requestAnimationFrame(tick);
+    };
+    $('play').addEventListener('click',()=>{
+      if(playing){pause();sync();return;}
+      if(position===r.steps)position=0;
+      playing=true;sync();frame=requestAnimationFrame(tick);
+    });
+    const move=p=>{pause();position=Math.max(0,Math.min(r.steps,p));sync();};
+    $('back').addEventListener('click',()=>move(position-1));
+    $('forward').addEventListener('click',()=>move(position+1));
+    $('rewind').addEventListener('click',()=>move(0));
+    $('position').addEventListener('input',()=>move(Number($('position').value)));
+    sync();
+    status('Play the trajectory or move through individual steps. The vertical scale is logarithmic.');
   }
   function collatzPage() {
     $('panel-title').textContent='Sequence trajectory';
@@ -54,6 +144,7 @@
     const run=()=>{ const n=integer('even',4,1000000); if(n%2)throw Error('Enter an even integer.'); const pairs=M.goldbach(n,M.primeSieve(n)); result={experiment:page,n,pairs};
       metrics([['Even integer',n],['Prime pairs',pairs.length],['First pair',pairs.length?pairs[0].join(' + '):'None']]);
       $('visual').innerHTML='<div class="result-list">'+pairs.slice(0,500).map(([a,b],i)=>`<div class="result-row"><span>Pair ${i+1}</span><strong>${a} + ${b} = ${n}</strong></div>`).join('')+'</div>';
+      listPlayback();
       status(`Found ${pairs.length} unordered pairs. ${pairs.length>500?'Showing the first 500; export includes all.':'Each pair is listed once.'}`);
     }; bind('run',run); run();
   }
@@ -71,6 +162,7 @@
         metrics([['Upper bound',n],['Twin pairs',pairs.length],['Last pair',pairs.length ? pairs[pairs.length-1].join(', ') : 'None']]);
         $('visual').innerHTML = '<div class="result-list">' + pairs.slice(0,500).map(([a,b],i) =>
           '<div class="result-row"><span>Pair '+(i+1)+'</span><strong>'+a+', '+b+'</strong></div>').join('') + '</div>';
+        listPlayback();
         status(pairs.length ? 'Showing up to 500 pairs. Export includes all pairs.' : 'No twin prime pairs within this bound.');
       } else if (straus) {
         const triple = M.erdosStraus(n);
@@ -137,7 +229,7 @@
     update();status('Click an empty grid position to add a point, or an existing point to remove it.');
   }
   function select(id) {
-    token++;page=id;result=null;const p=pages.find(p=>p[0]===id);
+    stopPlayback();document.querySelector('.playback')?.remove();token++;page=id;result=null;const p=pages.find(p=>p[0]===id);
     document.querySelectorAll('nav button').forEach(b=>{b.classList.toggle('active',b.dataset.id===id);b.setAttribute('aria-current',b.dataset.id===id?'page':'false');});
     $('crumb').textContent=p[2];$('category').textContent='OPEN PROBLEM / '+p[2].toUpperCase();$('title').textContent=p[3];$('description').textContent=p[4];$('note').textContent=p[5];
     if(id==='collatz')collatzPage();else if(id==='goldbach')goldbachPage();else if(id==='cuboid')cuboidPage();else if(['twins','odd','straus'].includes(id))numberTheoryPage();else geometryPage();
