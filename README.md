@@ -1,6 +1,6 @@
 # Math Lab
 
-A dependency-free browser workspace for exploring five open mathematics problems. All calculations run locally. No account, API key, server, or build step is required.
+A dependency-free browser workspace for exploring eight open mathematics problems. All calculations run locally. No account, API key, server, or build step is required.
 
 ## Run
 
@@ -11,6 +11,9 @@ Open `index.html` in a modern browser. Alternatively, serve this directory with 
 - **Collatz Lab** uses arbitrary-precision integers and plots a trajectory on a logarithmic scale. Each run stops at 1 or after 10,000 steps.
 - **Perfect Cuboid Finder** checks distinct positive edges up to a chosen bound of 500. It filters by the first face diagonal before checking the others and the space diagonal. Face matches include Euler bricks without an integer space diagonal.
 - **Goldbach Explorer** uses a prime sieve to enumerate unordered prime pairs for an even integer up to 1,000,000.
+- **Twin Prime Explorer** enumerates prime pairs two apart up to 1,000,000.
+- **Odd Perfect Number Search** compares odd integers with their proper divisor sums up to 1,000,000.
+- **Erdős–Straus Explorer** finds a unit fraction decomposition for 4/n with 2 ≤ n ≤ 5000.
 - **Unit Distance Lab** lets you edit points on a grid and maximize pairs at distance one.
 - **Distinct Distance Lab** minimizes the number of distinct distances on the same grid.
 
@@ -21,6 +24,8 @@ Use **Export JSON** to save the current experiment. Cuboid exports record whethe
 ## Tests
 
 With Node.js installed, run `node test.js` from this directory. Tests cover sequence values, primality, cuboid filtering, geometry and deterministic optimization.
+
+For browser smoke tests, run `npm run test:browser` with Node.js 22 or newer and Edge or Chrome installed. Set `CHROME_PATH` to override the browser executable. The test builds the site, opens it in a temporary headless browser profile, and checks navigation, inputs, exports, search controls and grid editing. Localhost access is required.
 
 ## Deploy to Vercel
 

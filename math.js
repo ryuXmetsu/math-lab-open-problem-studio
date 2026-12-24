@@ -74,7 +74,49 @@
     }
     return best;
   }
-  const api = { collatz, primeSieve, goldbach, square, cuboidSearch, geometry, random, optimize };
+
+  function twinPrimes(limit) {
+    const prime = primeSieve(limit);
+    const pairs = [];
+    for (let p = 3; p + 2 <= limit; p += 2)
+      if (prime[p] && prime[p + 2]) pairs.push([p, p + 2]);
+    return pairs;
+  }
+  function oddPerfectSearch(limit) {
+    const sums = new Uint32Array(limit + 1);
+    for (let n = 3; n <= limit; n += 2) sums[n] = 1;
+    for (let d = 3; d * 3 <= limit; d += 2)
+      for (let n = 3 * d; n <= limit; n += 2 * d) sums[n] += d;
+    const matches = [], closest = [];
+    let checked = 0;
+    for (let n = 3; n <= limit; n += 2) {
+      checked++;
+      if (sums[n] === n) matches.push(n);
+      const entry = { n, properDivisorSum: sums[n], gap: Math.abs(sums[n] - n) };
+      if (closest.length < 20 || entry.gap < closest[closest.length - 1].gap) {
+        closest.push(entry);
+        closest.sort((a,b) => a.gap - b.gap || a.n - b.n);
+        if (closest.length > 20) closest.pop();
+      }
+    }
+    return { checked, matches, closest };
+  }
+  function erdosStraus(n) {
+    if (!Number.isInteger(n) || n < 2 || n > 5000) throw new RangeError('Enter an integer from 2 to 5000.');
+    for (let a = Math.floor(n / 4) + 1; a <= Math.floor(3 * n / 4); a++) {
+      const numerator = n * a, remainder = 4 * a - n;
+      for (let b = Math.max(a, Math.floor(numerator / remainder) + 1);
+           b <= Math.floor(2 * numerator / remainder); b++) {
+        const denominator = remainder * b - numerator;
+        if (denominator > 0 && (numerator * b) % denominator === 0) {
+          const c = numerator * b / denominator;
+          if (c >= b) return [a,b,c];
+        }
+      }
+    }
+    return null;
+  }
+  const api = { twinPrimes, oddPerfectSearch, erdosStraus, collatz, primeSieve, goldbach, square, cuboidSearch, geometry, random, optimize };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.MathLab = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

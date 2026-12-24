@@ -5,6 +5,9 @@
     ['collatz','↗','Collatz','Collatz Lab','Iterate the 3n + 1 rule and inspect the trajectory of any positive integer.','A finite trajectory reaching 1 verifies only that starting value. The general conjecture remains open.'],
     ['cuboid','◇','Perfect cuboid','Perfect Cuboid Finder','Search for integer edge lengths whose face diagonals and space diagonal are all integers.','The search checks a bounded range of distinct positive edges. Equal edges cannot have an integer face diagonal. A finite search cannot rule out larger solutions.'],
     ['goldbach','⊕','Goldbach','Goldbach Explorer','Find every unordered prime pair that adds up to a chosen even integer.','The strong Goldbach conjecture states that every even integer greater than 2 is a sum of two primes. Checking examples does not prove it.'],
+    ['twins','Ⅱ','Twin primes','Twin Prime Explorer','Find prime pairs separated by two up to a chosen bound.','The twin prime conjecture predicts infinitely many such pairs. A finite search cannot establish infinitude.'],
+    ['odd','∑','Odd perfect numbers','Odd Perfect Number Search','Compare odd integers with the sum of their proper divisors.','An odd perfect number would equal the sum of its proper divisors. No such number is known. This search checks only the selected range.'],
+    ['straus','÷','Erdős–Straus','Erdős–Straus Explorer','Find three unit fractions whose sum is 4/n.','The Erdős–Straus conjecture proposes a solution for every integer n ≥ 2. Finding a decomposition verifies the selected case only.'],
     ['unit','⌗','Unit distances','Unit Distance Lab','Arrange points and maximize the number of pairs separated by exactly one unit.','This explorer restricts points to a 21 × 21 integer grid with five grid steps per unit. Its heuristic search does not establish the optimum over the plane.'],
     ['distinct','⋮','Distinct distances','Distinct Distance Lab','Arrange points to minimize the number of different distances between them.','The grid restriction and heuristic limit this experiment. A best result here is not a proof of the global minimum in the plane.']
   ];
@@ -15,7 +18,7 @@
   function status(s) { $('status').textContent = s; }
   function field(id,label,value,type='number',extra='') { return `<label>${label}<input id="${id}" type="${type}" value="${value}" ${extra}></label>`; }
   function button(id,label,secondary=false) { return `<button id="${id}" class="${secondary?'secondary':'primary'}">${label}</button>`; }
-  function bind(id, fn) { $(id).addEventListener('click', () => { try { fn(); } catch(e) { status(e.message); } }); }
+  function bind(id, fn) { $(id).addEventListener('click', () => { try { fn(); } catch(e) { status(e.message + (result ? " Previous results remain available for export." : "")); } }); }
   function integer(id,min,max) { const s = $(id).value.trim(); if (!/^\d+$/.test(s)) throw Error('Enter a whole number.'); const n=Number(s); if (!Number.isSafeInteger(n)||n<min||n>max) throw Error(`Enter a number from ${min} to ${max}.`); return n; }
   function canvas(draw) {
     $('visual').innerHTML = '<canvas aria-label="Experiment visualization"></canvas>';
@@ -54,6 +57,38 @@
       status(`Found ${pairs.length} unordered pairs. ${pairs.length>500?'Showing the first 500; export includes all.':'Each pair is listed once.'}`);
     }; bind('run',run); run();
   }
+  function numberTheoryPage() {
+    const kind = page;
+    const straus = kind === 'straus', twins = kind === 'twins';
+    $('panel-title').textContent = straus ? 'Unit fraction decomposition' : twins ? 'Twin prime pairs' : 'Divisor sum search';
+    $('controls').innerHTML = field('bound', straus ? 'Integer n' : 'Upper bound',
+      straus ? '35' : '10000', 'number', 'min="2" max="' + (straus ? 5000 : 1000000) + '"') + button('run','Run search');
+    const run = () => {
+      const n = integer('bound', 2, straus ? 5000 : 1000000);
+      if (twins) {
+        const pairs = M.twinPrimes(n);
+        result = { experiment: page, upperBound: n, pairs };
+        metrics([['Upper bound',n],['Twin pairs',pairs.length],['Last pair',pairs.length ? pairs[pairs.length-1].join(', ') : 'None']]);
+        $('visual').innerHTML = '<div class="result-list">' + pairs.slice(0,500).map(([a,b],i) =>
+          '<div class="result-row"><span>Pair '+(i+1)+'</span><strong>'+a+', '+b+'</strong></div>').join('') + '</div>';
+        status(pairs.length ? 'Showing up to 500 pairs. Export includes all pairs.' : 'No twin prime pairs within this bound.');
+      } else if (straus) {
+        const triple = M.erdosStraus(n);
+        result = { experiment: page, n, denominators: triple };
+        metrics([['Integer',n],['Solution',triple ? 'Found' : 'None found'],['Terms',triple ? 3 : 0]]);
+        $('visual').innerHTML = '<div class="fraction-result">' + (triple ? '4 / '+n+' = '+triple.map(d=>'1 / '+d).join(' + ') : 'No decomposition found.') + '</div>';
+        status('Search uses integer arithmetic and ordered denominators a ≤ b ≤ c.');
+      } else {
+        const r = M.oddPerfectSearch(n);
+        result = { experiment: page, upperBound: n, ...r };
+        metrics([['Odd integers checked',r.checked],['Perfect numbers',r.matches.length],['Smallest gap',r.closest.length ? r.closest[0].gap : '—']]);
+        $('visual').innerHTML = '<div class="result-list">' + r.closest.map(v =>
+          '<div class="result-row"><span>n = '+v.n+'</span><strong>Sum '+v.properDivisorSum+' · gap '+v.gap+'</strong></div>').join('') + '</div>';
+        status(r.checked ? 'Closest divisor sums by absolute gap, for odd integers from 3 through the bound.' : 'No odd integers from 3 through this bound.');
+      }
+    };
+    bind('run',run); run();
+  }
   function boxDraw() {
     canvas((ctx,w,h)=>{
       const scale=Math.min(w/340,h/250), ox=w/2-105*scale, oy=h/2+62*scale;
@@ -68,7 +103,7 @@
     $('panel-title').textContent='Bounded integer search';
     $('controls').innerHTML=field('bound','Maximum edge','150','number','min="3" max="500"')+button('run','Start search')+button('stop','Stop',true);
     metrics([['Maximum edge','—'],['Face matches','—'],['Perfect cuboids','—']]);boxDraw();status('Choose a maximum edge up to 500 and start the search.');
-    bind('stop',()=>{token++;status('Search stopped. Export contains the completed portion.');});
+    bind('stop',()=>{if(!result || result.complete){status('No search is running.');return;} token++;status('Search stopped. Export contains the completed portion.');});
     bind('run',()=>{
       const max=integer('bound',3,500), current=++token, gen=M.cuboidSearch(max);
       result={experiment:page,max,throughA:0,checkedAfterFaceFilter:0,faceMatches:0,matches:[],complete:false};
@@ -105,7 +140,7 @@
     token++;page=id;result=null;const p=pages.find(p=>p[0]===id);
     document.querySelectorAll('nav button').forEach(b=>{b.classList.toggle('active',b.dataset.id===id);b.setAttribute('aria-current',b.dataset.id===id?'page':'false');});
     $('crumb').textContent=p[2];$('category').textContent='OPEN PROBLEM / '+p[2].toUpperCase();$('title').textContent=p[3];$('description').textContent=p[4];$('note').textContent=p[5];
-    if(id==='collatz')collatzPage();else if(id==='goldbach')goldbachPage();else if(id==='cuboid')cuboidPage();else geometryPage();
+    if(id==='collatz')collatzPage();else if(id==='goldbach')goldbachPage();else if(id==='cuboid')cuboidPage();else if(['twins','odd','straus'].includes(id))numberTheoryPage();else geometryPage();
   }
   $('navigation').innerHTML=pages.map(([id,icon,label])=>`<button data-id="${id}"><span class="nav-icon">${icon}</span>${label}</button>`).join('');
   document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>select(b.dataset.id)));
