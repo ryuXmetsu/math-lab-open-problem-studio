@@ -1,5 +1,7 @@
 # Math Lab
 
+**[Launch Math Lab on Vercel](https://math-lab-six.vercel.app)**
+
 A dependency-free browser workspace for exploring eight open mathematics problems. All calculations run locally. No account, API key, server, or build step is required.
 
 ## Run
